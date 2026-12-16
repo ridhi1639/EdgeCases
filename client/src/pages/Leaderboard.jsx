@@ -89,7 +89,12 @@ export default function Leaderboard() {
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: '#68707B' }}>
-          <span>Current active tier: <strong>Specialist (1840 Elo)</strong></span>
+          <span>
+            Current active tier:{' '}
+            <strong>
+              {user?.tier || 'Apprentice'} ({user?.rating ?? 1400} Elo)
+            </strong>
+          </span>
         </div>
       </div>
 

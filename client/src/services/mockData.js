@@ -385,8 +385,9 @@ public:
     testCases: [
       { id: '1', input: 'height = [0,1,0,2,1,0,1,3,2,1,2,1]', expectedOutput: '6', isHidden: false },
       { id: '2', input: 'height = [4,2,0,3,2,5]', expectedOutput: '9', isHidden: false },
-      { id: '3', input: 'height = [1,2,3,4,5]', expectedOutput: '0', isHidden: true, explanation: 'Strictly increasing slope traps 0 water' },
-      { id: '4', input: 'height = [5,4,3,2,1]', expectedOutput: '0', isHidden: true, explanation: 'Strictly decreasing slope traps 0 water' }
+      { id: '3', input: 'height = [3,0,2,0,4]', expectedOutput: '7', isHidden: false },
+      { id: '4', input: 'height = [1,2,3,4,5]', expectedOutput: '0', isHidden: true, explanation: 'Strictly increasing slope traps 0 water' },
+      { id: '5', input: 'height = [5,4,3,2,1]', expectedOutput: '0', isHidden: true, explanation: 'Strictly decreasing slope traps 0 water' }
     ]
   },
   {
@@ -541,8 +542,9 @@ public:
     testCases: [
       { id: '1', input: 'nums1 = [1,3], nums2 = [2]', expectedOutput: '2.00000', isHidden: false },
       { id: '2', input: 'nums1 = [1,2], nums2 = [3,4]', expectedOutput: '2.50000', isHidden: false },
-      { id: '3', input: 'nums1 = [], nums2 = [1]', expectedOutput: '1.00000', isHidden: true },
-      { id: '4', input: 'nums1 = [2], nums2 = []', expectedOutput: '2.00000', isHidden: true }
+      { id: '3', input: 'nums1 = [0,0], nums2 = [0,0]', expectedOutput: '0.00000', isHidden: false },
+      { id: '4', input: 'nums1 = [], nums2 = [1]', expectedOutput: '1.00000', isHidden: true },
+      { id: '5', input: 'nums1 = [2], nums2 = []', expectedOutput: '2.00000', isHidden: true }
     ]
   },
   {
@@ -566,13 +568,17 @@ public:
     hints: ['Use a stack. Push opening brackets; pop and check match on closing.'],
     starterCode: {
       python: `def isValid(s: str) -> bool:\n    stack = []\n    mapping = {')': '(', '}': '{', ']': '['}\n    for char in s:\n        if char in mapping:\n            top = stack.pop() if stack else '#'\n            if mapping[char] != top:\n                return False\n        else:\n            stack.append(char)\n    return not stack\n`,
-      javascript: `function isValid(s) {\n  const stack = [];\n  const map = { ')': '(', '}': '{', ']': '[' };\n  for (const c of s) {\n    if (map[c]) {\n      if (stack.pop() !== map[c]) return false;\n    } else {\n      stack.push(c);\n    }\n  }\n  return stack.length === 0;\n}\n`
+      javascript: `function isValid(s) {\n  const stack = [];\n  const map = { ')': '(', '}': '{', ']': '[' };\n  for (const c of s) {\n    if (map[c]) {\n      if (stack.pop() !== map[c]) return false;\n    } else {\n      stack.push(c);\n    }\n  }\n  return stack.length === 0;\n}\n`,
+      cpp: `#include <string>\n#include <stack>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isValid(string s) {\n        stack<char> st;\n        for (char c : s) {\n            if (c == '(' || c == '{' || c == '[') st.push(c);\n            else {\n                if (st.empty()) return false;\n                char t = st.top(); st.pop();\n                if ((c == ')' && t != '(') || (c == '}' && t != '{') || (c == ']' && t != '[')) return false;\n            }\n        }\n        return st.empty();\n    }\n};\n`,
+      java: `import java.util.Stack;\n\nclass Solution {\n    public boolean isValid(String s) {\n        Stack<Character> st = new Stack<>();\n        for (char c : s.toCharArray()) {\n            if (c == '(' || c == '{' || c == '[') st.push(c);\n            else {\n                if (st.isEmpty()) return false;\n                char t = st.pop();\n                if ((c == ')' && t != '(') || (c == '}' && t != '{') || (c == ']' && t != '[')) return false;\n            }\n        }\n        return st.isEmpty();\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 's = "()"', expectedOutput: 'true', isHidden: false },
       { id: '2', input: 's = "()[]{}"', expectedOutput: 'true', isHidden: false },
       { id: '3', input: 's = "(]"', expectedOutput: 'false', isHidden: false },
-      { id: '4', input: 's = "([)]"', expectedOutput: 'false', isHidden: true }
+      { id: '4', input: 's = "([)]"', expectedOutput: 'false', isHidden: true },
+      { id: '5', input: 's = "{[()]}"', expectedOutput: 'true', isHidden: true },
+      { id: '6', input: 's = "["', expectedOutput: 'false', isHidden: true }
     ]
   },
   {
@@ -595,11 +601,16 @@ public:
     hints: ['Iteratively redirect the next pointer to the previous node.'],
     starterCode: {
       python: `def reverseList(head):\n    prev = None\n    curr = head\n    while curr:\n        nxt = curr.next\n        curr.next = prev\n        prev = curr\n        curr = nxt\n    return prev\n`,
-      javascript: `function reverseList(head) {\n  let prev = null, curr = head;\n  while (curr) {\n    const next = curr.next;\n    curr.next = prev;\n    prev = curr;\n    curr = next;\n  }\n  return prev;\n}\n`
+      javascript: `function reverseList(head) {\n  let prev = null, curr = head;\n  while (curr) {\n    const next = curr.next;\n    curr.next = prev;\n    prev = curr;\n    curr = next;\n  }\n  return prev;\n}\n`,
+      cpp: `class Solution {\npublic:\n    ListNode* reverseList(ListNode* head) {\n        ListNode* prev = nullptr;\n        ListNode* curr = head;\n        while (curr) {\n            ListNode* nxt = curr->next;\n            curr->next = prev;\n            prev = curr;\n            curr = nxt;\n        }\n        return prev;\n    }\n};\n`,
+      java: `class Solution {\n    public ListNode reverseList(ListNode head) {\n        ListNode prev = null, curr = head;\n        while (curr != null) {\n            ListNode nxt = curr.next;\n            curr.next = prev;\n            prev = curr;\n            curr = nxt;\n        }\n        return prev;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'head = [1,2,3,4,5]', expectedOutput: '[5,4,3,2,1]', isHidden: false },
-      { id: '2', input: 'head = []', expectedOutput: '[]', isHidden: true }
+      { id: '2', input: 'head = [1,2]', expectedOutput: '[2,1]', isHidden: false },
+      { id: '3', input: 'head = []', expectedOutput: '[]', isHidden: false },
+      { id: '4', input: 'head = [42]', expectedOutput: '[42]', isHidden: true },
+      { id: '5', input: 'head = [1,1,2,1]', expectedOutput: '[1,2,1,1]', isHidden: true }
     ]
   },
   {
@@ -621,11 +632,16 @@ public:
     hints: ['Two pointers at start and end. Move the pointer pointing to the shorter vertical line.'],
     starterCode: {
       python: `def maxArea(height: list[int]) -> int:\n    left, right = 0, len(height) - 1\n    max_area = 0\n    while left < right:\n        area = min(height[left], height[right]) * (right - left)\n        max_area = max(max_area, area)\n        if height[left] < height[right]:\n            left += 1\n        else:\n            right -= 1\n    return max_area\n`,
-      javascript: `function maxArea(height) {\n  let l = 0, r = height.length - 1, max = 0;\n  while (l < r) {\n    max = Math.max(max, Math.min(height[l], height[r]) * (r - l));\n    if (height[l] < height[r]) l++; else r--;\n  }\n  return max;\n}\n`
+      javascript: `function maxArea(height) {\n  let l = 0, r = height.length - 1, max = 0;\n  while (l < r) {\n    max = Math.max(max, Math.min(height[l], height[r]) * (r - l));\n    if (height[l] < height[r]) l++; else r--;\n  }\n  return max;\n}\n`,
+      cpp: `#include <vector>\n#include <algorithm>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxArea(vector<int>& height) {\n        int l = 0, r = (int)height.size() - 1, ans = 0;\n        while (l < r) {\n            ans = max(ans, min(height[l], height[r]) * (r - l));\n            if (height[l] < height[r]) l++; else r--;\n        }\n        return ans;\n    }\n};\n`,
+      java: `class Solution {\n    public int maxArea(int[] height) {\n        int l = 0, r = height.length - 1, ans = 0;\n        while (l < r) {\n            ans = Math.max(ans, Math.min(height[l], height[r]) * (r - l));\n            if (height[l] < height[r]) l++; else r--;\n        }\n        return ans;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'height = [1,8,6,2,5,4,8,3,7]', expectedOutput: '49', isHidden: false },
-      { id: '2', input: 'height = [1,1]', expectedOutput: '1', isHidden: false }
+      { id: '2', input: 'height = [1,1]', expectedOutput: '1', isHidden: false },
+      { id: '3', input: 'height = [4,3,2,1,4]', expectedOutput: '16', isHidden: false },
+      { id: '4', input: 'height = [1,2,1]', expectedOutput: '2', isHidden: true },
+      { id: '5', input: 'height = [0,0,0]', expectedOutput: '0', isHidden: true }
     ]
   },
   {
@@ -647,11 +663,16 @@ public:
     hints: ['Kadane\'s algorithm: current_sum = max(num, current_sum + num).'],
     starterCode: {
       python: `def maxSubArray(nums: list[int]) -> int:\n    cur_sum = max_sum = nums[0]\n    for x in nums[1:]:\n        cur_sum = max(x, cur_sum + x)\n        max_sum = max(max_sum, cur_sum)\n    return max_sum\n`,
-      javascript: `function maxSubArray(nums) {\n  let cur = nums[0], max = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    cur = Math.max(nums[i], cur + nums[i]);\n    max = Math.max(max, cur);\n  }\n  return max;\n}\n`
+      javascript: `function maxSubArray(nums) {\n  let cur = nums[0], max = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    cur = Math.max(nums[i], cur + nums[i]);\n    max = Math.max(max, cur);\n  }\n  return max;\n}\n`,
+      cpp: `#include <vector>\n#include <algorithm>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxSubArray(vector<int>& nums) {\n        int cur = nums[0], best = nums[0];\n        for (size_t i = 1; i < nums.size(); i++) {\n            cur = max(nums[i], cur + nums[i]);\n            best = max(best, cur);\n        }\n        return best;\n    }\n};\n`,
+      java: `class Solution {\n    public int maxSubArray(int[] nums) {\n        int cur = nums[0], best = nums[0];\n        for (int i = 1; i < nums.length; i++) {\n            cur = Math.max(nums[i], cur + nums[i]);\n            best = Math.max(best, cur);\n        }\n        return best;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'nums = [-2,1,-3,4,-1,2,1,-5,4]', expectedOutput: '6', isHidden: false },
-      { id: '2', input: 'nums = [5,4,-1,7,8]', expectedOutput: '23', isHidden: false }
+      { id: '2', input: 'nums = [5,4,-1,7,8]', expectedOutput: '23', isHidden: false },
+      { id: '3', input: 'nums = [1]', expectedOutput: '1', isHidden: false },
+      { id: '4', input: 'nums = [-3,-1,-2]', expectedOutput: '-1', isHidden: true },
+      { id: '5', input: 'nums = [0,0,0]', expectedOutput: '0', isHidden: true }
     ]
   },
   {
@@ -673,10 +694,16 @@ public:
     hints: ['Sort array first, iterate one element and solve 2Sum with two pointers.'],
     starterCode: {
       python: `def threeSum(nums: list[int]) -> list[list[int]]:\n    nums.sort()\n    res = []\n    for i in range(len(nums) - 2):\n        if i > 0 and nums[i] == nums[i-1]:\n            continue\n        l, r = i + 1, len(nums) - 1\n        while l < r:\n            s = nums[i] + nums[l] + nums[r]\n            if s < 0: l += 1\n            elif s > 0: r -= 1\n            else:\n                res.append([nums[i], nums[l], nums[r]])\n                while l < r and nums[l] == nums[l+1]: l += 1\n                while l < r and nums[r] == nums[r-1]: r -= 1\n                l += 1; r -= 1\n    return res\n`,
-      javascript: `function threeSum(nums) {\n  nums.sort((a,b)=>a-b);\n  const res = [];\n  for(let i=0; i<nums.length-2; i++){\n    if(i>0 && nums[i]===nums[i-1]) continue;\n    let l=i+1, r=nums.length-1;\n    while(l<r){\n      const sum = nums[i]+nums[l]+nums[r];\n      if(sum===0){\n        res.push([nums[i], nums[l], nums[r]]);\n        while(l<r && nums[l]===nums[l+1]) l++;\n        while(l<r && nums[r]===nums[r-1]) r--;\n        l++; r--;\n      } else if(sum<0) l++;\n      else r--;\n    }\n  }\n  return res;\n}\n`
+      javascript: `function threeSum(nums) {\n  nums.sort((a,b)=>a-b);\n  const res = [];\n  for(let i=0; i<nums.length-2; i++){\n    if(i>0 && nums[i]===nums[i-1]) continue;\n    let l=i+1, r=nums.length-1;\n    while(l<r){\n      const sum = nums[i]+nums[l]+nums[r];\n      if(sum===0){\n        res.push([nums[i], nums[l], nums[r]]);\n        while(l<r && nums[l]===nums[l+1]) l++;\n        while(l<r && nums[r]===nums[r-1]) r--;\n        l++; r--;\n      } else if(sum<0) l++;\n      else r--;\n    }\n  }\n  return res;\n}\n`,
+      cpp: `#include <vector>\n#include <algorithm>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<vector<int>> threeSum(vector<int>& nums) {\n        sort(nums.begin(), nums.end());\n        vector<vector<int>> res;\n        for (int i = 0; i < (int)nums.size() - 2; i++) {\n            if (i > 0 && nums[i] == nums[i - 1]) continue;\n            int l = i + 1, r = (int)nums.size() - 1;\n            while (l < r) {\n                int s = nums[i] + nums[l] + nums[r];\n                if (s < 0) l++;\n                else if (s > 0) r--;\n                else {\n                    res.push_back({nums[i], nums[l], nums[r]});\n                    while (l < r && nums[l] == nums[l + 1]) l++;\n                    while (l < r && nums[r] == nums[r - 1]) r--;\n                    l++; r--;\n                }\n            }\n        }\n        return res;\n    }\n};\n`,
+      java: `import java.util.*;\n\nclass Solution {\n    public List<List<Integer>> threeSum(int[] nums) {\n        Arrays.sort(nums);\n        List<List<Integer>> res = new ArrayList<>();\n        for (int i = 0; i < nums.length - 2; i++) {\n            if (i > 0 && nums[i] == nums[i - 1]) continue;\n            int l = i + 1, r = nums.length - 1;\n            while (l < r) {\n                int s = nums[i] + nums[l] + nums[r];\n                if (s < 0) l++;\n                else if (s > 0) r--;\n                else {\n                    res.add(Arrays.asList(nums[i], nums[l], nums[r]));\n                    while (l < r && nums[l] == nums[l + 1]) l++;\n                    while (l < r && nums[r] == nums[r - 1]) r--;\n                    l++; r--;\n                }\n            }\n        }\n        return res;\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'nums = [-1,0,1,2,-1,-4]', expectedOutput: '[[-1,-1,2],[-1,0,1]]', isHidden: false }
+      { id: '1', input: 'nums = [-1,0,1,2,-1,-4]', expectedOutput: '[[-1,-1,2],[-1,0,1]]', isHidden: false },
+      { id: '2', input: 'nums = [0,1,1]', expectedOutput: '[]', isHidden: false },
+      { id: '3', input: 'nums = [0,0,0]', expectedOutput: '[[0,0,0]]', isHidden: false },
+      { id: '4', input: 'nums = [0,0,0,0]', expectedOutput: '[[0,0,0]]', isHidden: true },
+      { id: '5', input: 'nums = [-2,0,1,1,2]', expectedOutput: '[[-2,0,2],[-2,1,1]]', isHidden: true }
     ]
   },
   {
@@ -698,11 +725,16 @@ public:
     hints: ['One half of the array will always be strictly sorted. Determine which half and check target.'],
     starterCode: {
       python: `def search(nums: list[int], target: int) -> int:\n    low, high = 0, len(nums) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if nums[mid] == target: return mid\n        if nums[low] <= nums[mid]:\n            if nums[low] <= target < nums[mid]: high = mid - 1\n            else: low = mid + 1\n        else:\n            if nums[mid] < target <= nums[high]: low = mid + 1\n            else: high = mid - 1\n    return -1\n`,
-      javascript: `function search(nums, target) {\n  let l = 0, r = nums.length - 1;\n  while(l <= r) {\n    const mid = Math.floor((l+r)/2);\n    if (nums[mid] === target) return mid;\n    if (nums[l] <= nums[mid]) {\n      if (nums[l] <= target && target < nums[mid]) r = mid - 1;\n      else l = mid + 1;\n    } else {\n      if (nums[mid] < target && target <= nums[r]) l = mid + 1;\n      else r = mid - 1;\n    }\n  }\n  return -1;\n}\n`
+      javascript: `function search(nums, target) {\n  let l = 0, r = nums.length - 1;\n  while(l <= r) {\n    const mid = Math.floor((l+r)/2);\n    if (nums[mid] === target) return mid;\n    if (nums[l] <= nums[mid]) {\n      if (nums[l] <= target && target < nums[mid]) r = mid - 1;\n      else l = mid + 1;\n    } else {\n      if (nums[mid] < target && target <= nums[r]) l = mid + 1;\n      else r = mid - 1;\n    }\n  }\n  return -1;\n}\n`,
+      cpp: `#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    int search(vector<int>& nums, int target) {\n        int l = 0, r = (int)nums.size() - 1;\n        while (l <= r) {\n            int mid = l + (r - l) / 2;\n            if (nums[mid] == target) return mid;\n            if (nums[l] <= nums[mid]) {\n                if (nums[l] <= target && target < nums[mid]) r = mid - 1;\n                else l = mid + 1;\n            } else {\n                if (nums[mid] < target && target <= nums[r]) l = mid + 1;\n                else r = mid - 1;\n            }\n        }\n        return -1;\n    }\n};\n`,
+      java: `class Solution {\n    public int search(int[] nums, int target) {\n        int l = 0, r = nums.length - 1;\n        while (l <= r) {\n            int mid = l + (r - l) / 2;\n            if (nums[mid] == target) return mid;\n            if (nums[l] <= nums[mid]) {\n                if (nums[l] <= target && target < nums[mid]) r = mid - 1;\n                else l = mid + 1;\n            } else {\n                if (nums[mid] < target && target <= nums[r]) l = mid + 1;\n                else r = mid - 1;\n            }\n        }\n        return -1;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'nums = [4,5,6,7,0,1,2], target = 0', expectedOutput: '4', isHidden: false },
-      { id: '2', input: 'nums = [4,5,6,7,0,1,2], target = 3', expectedOutput: '-1', isHidden: false }
+      { id: '2', input: 'nums = [4,5,6,7,0,1,2], target = 3', expectedOutput: '-1', isHidden: false },
+      { id: '3', input: 'nums = [1], target = 0', expectedOutput: '-1', isHidden: false },
+      { id: '4', input: 'nums = [1], target = 1', expectedOutput: '0', isHidden: true },
+      { id: '5', input: 'nums = [3,1], target = 1', expectedOutput: '1', isHidden: true }
     ]
   },
   {
@@ -724,10 +756,16 @@ public:
     hints: ['Create a dummy node and iterate with two pointers.'],
     starterCode: {
       python: `def mergeTwoLists(list1, list2):\n    dummy = ListNode(0)\n    cur = dummy\n    while list1 and list2:\n        if list1.val < list2.val:\n            cur.next = list1\n            list1 = list1.next\n        else:\n            cur.next = list2\n            list2 = list2.next\n        cur = cur.next\n    cur.next = list1 or list2\n    return dummy.next\n`,
-      javascript: `function mergeTwoLists(list1, list2) {\n  let dummy = { val: 0, next: null }, cur = dummy;\n  while(list1 && list2) {\n    if(list1.val < list2.val) { cur.next = list1; list1 = list1.next; }\n    else { cur.next = list2; list2 = list2.next; }\n    cur = cur.next;\n  }\n  cur.next = list1 || list2;\n  return dummy.next;\n}\n`
+      javascript: `function mergeTwoLists(list1, list2) {\n  let dummy = { val: 0, next: null }, cur = dummy;\n  while(list1 && list2) {\n    if(list1.val < list2.val) { cur.next = list1; list1 = list1.next; }\n    else { cur.next = list2; list2 = list2.next; }\n    cur = cur.next;\n  }\n  cur.next = list1 || list2;\n  return dummy.next;\n}\n`,
+      cpp: `class Solution {\npublic:\n    ListNode* mergeTwoLists(ListNode* list1, ListNode* list2) {\n        ListNode dummy(0);\n        ListNode* cur = &dummy;\n        while (list1 && list2) {\n            if (list1->val < list2->val) { cur->next = list1; list1 = list1->next; }\n            else { cur->next = list2; list2 = list2->next; }\n            cur = cur->next;\n        }\n        cur->next = list1 ? list1 : list2;\n        return dummy.next;\n    }\n};\n`,
+      java: `class Solution {\n    public ListNode mergeTwoLists(ListNode list1, ListNode list2) {\n        ListNode dummy = new ListNode(0), cur = dummy;\n        while (list1 != null && list2 != null) {\n            if (list1.val < list2.val) { cur.next = list1; list1 = list1.next; }\n            else { cur.next = list2; list2 = list2.next; }\n            cur = cur.next;\n        }\n        cur.next = (list1 != null) ? list1 : list2;\n        return dummy.next;\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'list1 = [1,2,4], list2 = [1,3,4]', expectedOutput: '[1,1,2,3,4,4]', isHidden: false }
+      { id: '1', input: 'list1 = [1,2,4], list2 = [1,3,4]', expectedOutput: '[1,1,2,3,4,4]', isHidden: false },
+      { id: '2', input: 'list1 = [], list2 = []', expectedOutput: '[]', isHidden: false },
+      { id: '3', input: 'list1 = [], list2 = [0]', expectedOutput: '[0]', isHidden: false },
+      { id: '4', input: 'list1 = [5], list2 = [1,2,4]', expectedOutput: '[1,2,4,5]', isHidden: true },
+      { id: '5', input: 'list1 = [-10,0,10], list2 = [-5,5]', expectedOutput: '[-10,-5,0,5,10]', isHidden: true }
     ]
   },
   {
@@ -749,11 +787,16 @@ public:
     hints: ['Track minimum price seen so far and maximum difference.'],
     starterCode: {
       python: `def maxProfit(prices: list[int]) -> int:\n    min_p, max_p = float('inf'), 0\n    for p in prices:\n        if p < min_p: min_p = p\n        elif p - min_p > max_p: max_p = p - min_p\n    return max_p\n`,
-      javascript: `function maxProfit(prices) {\n  let min = Infinity, max = 0;\n  for(const p of prices) {\n    if (p < min) min = p;\n    else if (p - min > max) max = p - min;\n  }\n  return max;\n}\n`
+      javascript: `function maxProfit(prices) {\n  let min = Infinity, max = 0;\n  for(const p of prices) {\n    if (p < min) min = p;\n    else if (p - min > max) max = p - min;\n  }\n  return max;\n}\n`,
+      cpp: `#include <vector>\n#include <algorithm>\n#include <climits>\nusing namespace std;\n\nclass Solution {\npublic:\n    int maxProfit(vector<int>& prices) {\n        int minP = INT_MAX, maxP = 0;\n        for (int p : prices) {\n            if (p < minP) minP = p;\n            else maxP = max(maxP, p - minP);\n        }\n        return maxP;\n    }\n};\n`,
+      java: `class Solution {\n    public int maxProfit(int[] prices) {\n        int minP = Integer.MAX_VALUE, maxP = 0;\n        for (int p : prices) {\n            if (p < minP) minP = p;\n            else maxP = Math.max(maxP, p - minP);\n        }\n        return maxP;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'prices = [7,1,5,3,6,4]', expectedOutput: '5', isHidden: false },
-      { id: '2', input: 'prices = [7,6,4,3,1]', expectedOutput: '0', isHidden: false }
+      { id: '2', input: 'prices = [7,6,4,3,1]', expectedOutput: '0', isHidden: false },
+      { id: '3', input: 'prices = [1,2]', expectedOutput: '1', isHidden: false },
+      { id: '4', input: 'prices = [5]', expectedOutput: '0', isHidden: true },
+      { id: '5', input: 'prices = [2,4,1]', expectedOutput: '2', isHidden: true }
     ]
   },
   {
@@ -775,10 +818,16 @@ public:
     hints: ['Recursively swap left and right subtrees for every node.'],
     starterCode: {
       python: `def invertTree(root):\n    if not root: return None\n    root.left, root.right = invertTree(root.right), invertTree(root.left)\n    return root\n`,
-      javascript: `function invertTree(root) {\n  if(!root) return null;\n  const temp = invertTree(root.left);\n  root.left = invertTree(root.right);\n  root.right = temp;\n  return root;\n}\n`
+      javascript: `function invertTree(root) {\n  if(!root) return null;\n  const temp = invertTree(root.left);\n  root.left = invertTree(root.right);\n  root.right = temp;\n  return root;\n}\n`,
+      cpp: `class Solution {\npublic:\n    TreeNode* invertTree(TreeNode* root) {\n        if (!root) return nullptr;\n        TreeNode* tmp = invertTree(root->left);\n        root->left = invertTree(root->right);\n        root->right = tmp;\n        return root;\n    }\n};\n`,
+      java: `class Solution {\n    public TreeNode invertTree(TreeNode root) {\n        if (root == null) return null;\n        TreeNode tmp = invertTree(root.left);\n        root.left = invertTree(root.right);\n        root.right = tmp;\n        return root;\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'root = [4,2,7,1,3,6,9]', expectedOutput: '[4,7,2,9,6,3,1]', isHidden: false }
+      { id: '1', input: 'root = [4,2,7,1,3,6,9]', expectedOutput: '[4,7,2,9,6,3,1]', isHidden: false },
+      { id: '2', input: 'root = [2,1,3]', expectedOutput: '[2,3,1]', isHidden: false },
+      { id: '3', input: 'root = []', expectedOutput: '[]', isHidden: false },
+      { id: '4', input: 'root = [1]', expectedOutput: '[1]', isHidden: true },
+      { id: '5', input: 'root = [1,2]', expectedOutput: '[1,null,2]', isHidden: true }
     ]
   },
   {
@@ -800,10 +849,16 @@ public:
     hints: ['Use BST property: if p and q are on opposite sides of root, root is LCA.'],
     starterCode: {
       python: `def lowestCommonAncestor(root, p, q):\n    while root:\n        if p.val < root.val and q.val < root.val: root = root.left\n        elif p.val > root.val and q.val > root.val: root = root.right\n        else: return root\n`,
-      javascript: `function lowestCommonAncestor(root, p, q) {\n  while(root) {\n    if (p.val < root.val && q.val < root.val) root = root.left;\n    else if (p.val > root.val && q.val > root.val) root = root.right;\n    else return root;\n  }\n}\n`
+      javascript: `function lowestCommonAncestor(root, p, q) {\n  while(root) {\n    if (p.val < root.val && q.val < root.val) root = root.left;\n    else if (p.val > root.val && q.val > root.val) root = root.right;\n    else return root;\n  }\n}\n`,
+      cpp: `class Solution {\npublic:\n    TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) {\n        while (root) {\n            if (p->val < root->val && q->val < root->val) root = root->left;\n            else if (p->val > root->val && q->val > root->val) root = root->right;\n            else return root;\n        }\n        return nullptr;\n    }\n};\n`,
+      java: `class Solution {\n    public TreeNode lowestCommonAncestor(TreeNode root, TreeNode p, TreeNode q) {\n        while (root != null) {\n            if (p.val < root.val && q.val < root.val) root = root.left;\n            else if (p.val > root.val && q.val > root.val) root = root.right;\n            else return root;\n        }\n        return null;\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'root = [6,2,8], p = 2, q = 8', expectedOutput: '6', isHidden: false }
+      { id: '1', input: 'root = [6,2,8], p = 2, q = 8', expectedOutput: '6', isHidden: false },
+      { id: '2', input: 'root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4', expectedOutput: '2', isHidden: false },
+      { id: '3', input: 'root = [2,1], p = 2, q = 1', expectedOutput: '2', isHidden: false },
+      { id: '4', input: 'root = [6,2,8,0,4,7,9], p = 7, q = 9', expectedOutput: '8', isHidden: true },
+      { id: '5', input: 'root = [6,2,8,0,4,7,9,null,null,3,5], p = 3, q = 5', expectedOutput: '4', isHidden: true }
     ]
   },
   {
@@ -826,11 +881,16 @@ public:
     hints: ['Recognize this is Fibonacci: ways(n) = ways(n-1) + ways(n-2).'],
     starterCode: {
       python: `def climbStairs(n: int) -> int:\n    if n <= 2: return n\n    a, b = 1, 2\n    for _ in range(3, n + 1):\n        a, b = b, a + b\n    return b\n`,
-      javascript: `function climbStairs(n) {\n  if(n <= 2) return n;\n  let a = 1, b = 2;\n  for(let i = 3; i <= n; i++) {\n    const temp = a + b;\n    a = b;\n    b = temp;\n  }\n  return b;\n}\n`
+      javascript: `function climbStairs(n) {\n  if(n <= 2) return n;\n  let a = 1, b = 2;\n  for(let i = 3; i <= n; i++) {\n    const temp = a + b;\n    a = b;\n    b = temp;\n  }\n  return b;\n}\n`,
+      cpp: `class Solution {\npublic:\n    int climbStairs(int n) {\n        if (n <= 2) return n;\n        int a = 1, b = 2;\n        for (int i = 3; i <= n; i++) {\n            int tmp = a + b;\n            a = b;\n            b = tmp;\n        }\n        return b;\n    }\n};\n`,
+      java: `class Solution {\n    public int climbStairs(int n) {\n        if (n <= 2) return n;\n        int a = 1, b = 2;\n        for (int i = 3; i <= n; i++) {\n            int tmp = a + b;\n            a = b;\n            b = tmp;\n        }\n        return b;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'n = 2', expectedOutput: '2', isHidden: false },
-      { id: '2', input: 'n = 3', expectedOutput: '3', isHidden: false }
+      { id: '2', input: 'n = 3', expectedOutput: '3', isHidden: false },
+      { id: '3', input: 'n = 4', expectedOutput: '5', isHidden: false },
+      { id: '4', input: 'n = 1', expectedOutput: '1', isHidden: true },
+      { id: '5', input: 'n = 10', expectedOutput: '89', isHidden: true }
     ]
   },
   {
@@ -852,11 +912,16 @@ public:
     hints: ['Count letter frequencies with a hash map or 26-length array.'],
     starterCode: {
       python: `def isAnagram(s: str, t: str) -> bool:\n    if len(s) != len(t): return False\n    counts = {}\n    for c in s: counts[c] = counts.get(c, 0) + 1\n    for c in t:\n        if c not in counts or counts[c] == 0: return False\n        counts[c] -= 1\n    return True\n`,
-      javascript: `function isAnagram(s, t) {\n  if (s.length !== t.length) return false;\n  const count = {};\n  for (const c of s) count[c] = (count[c] || 0) + 1;\n  for (const c of t) {\n    if (!count[c]) return false;\n    count[c]--;\n  }\n  return true;\n}\n`
+      javascript: `function isAnagram(s, t) {\n  if (s.length !== t.length) return false;\n  const count = {};\n  for (const c of s) count[c] = (count[c] || 0) + 1;\n  for (const c of t) {\n    if (!count[c]) return false;\n    count[c]--;\n  }\n  return true;\n}\n`,
+      cpp: `#include <string>\nusing namespace std;\n\nclass Solution {\npublic:\n    bool isAnagram(string s, string t) {\n        if (s.size() != t.size()) return false;\n        int cnt[26] = {0};\n        for (char c : s) cnt[c - 'a']++;\n        for (char c : t) if (--cnt[c - 'a'] < 0) return false;\n        return true;\n    }\n};\n`,
+      java: `class Solution {\n    public boolean isAnagram(String s, String t) {\n        if (s.length() != t.length()) return false;\n        int[] cnt = new int[26];\n        for (int i = 0; i < s.length(); i++) {\n            cnt[s.charAt(i) - 'a']++;\n            cnt[t.charAt(i) - 'a']--;\n        }\n        for (int v : cnt) if (v != 0) return false;\n        return true;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 's = "anagram", t = "nagaram"', expectedOutput: 'true', isHidden: false },
-      { id: '2', input: 's = "rat", t = "car"', expectedOutput: 'false', isHidden: false }
+      { id: '2', input: 's = "rat", t = "car"', expectedOutput: 'false', isHidden: false },
+      { id: '3', input: 's = "a", t = "a"', expectedOutput: 'true', isHidden: false },
+      { id: '4', input: 's = "ab", t = "a"', expectedOutput: 'false', isHidden: true },
+      { id: '5', input: 's = "aacc", t = "ccac"', expectedOutput: 'false', isHidden: true }
     ]
   },
   {
@@ -878,11 +943,16 @@ public:
     hints: ['Compute prefix product array and multiply with running suffix product.'],
     starterCode: {
       python: `def productExceptSelf(nums: list[int]) -> list[int]:\n    n = len(nums)\n    res = [1] * n\n    for i in range(1, n):\n        res[i] = res[i - 1] * nums[i - 1]\n    r = 1\n    for i in range(n - 1, -1, -1):\n        res[i] *= r\n        r *= nums[i]\n    return res\n`,
-      javascript: `function productExceptSelf(nums) {\n  const res = new Array(nums.length).fill(1);\n  for (let i = 1; i < nums.length; i++) res[i] = res[i - 1] * nums[i - 1];\n  let r = 1;\n  for (let i = nums.length - 1; i >= 0; i--) {\n    res[i] *= r;\n    r *= nums[i];\n  }\n  return res;\n}\n`
+      javascript: `function productExceptSelf(nums) {\n  const res = new Array(nums.length).fill(1);\n  for (let i = 1; i < nums.length; i++) res[i] = res[i - 1] * nums[i - 1];\n  let r = 1;\n  for (let i = nums.length - 1; i >= 0; i--) {\n    res[i] *= r;\n    r *= nums[i];\n  }\n  return res;\n}\n`,
+      cpp: `#include <vector>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<int> productExceptSelf(vector<int>& nums) {\n        int n = nums.size();\n        vector<int> res(n, 1);\n        for (int i = 1; i < n; i++) res[i] = res[i - 1] * nums[i - 1];\n        int r = 1;\n        for (int i = n - 1; i >= 0; i--) { res[i] *= r; r *= nums[i]; }\n        return res;\n    }\n};\n`,
+      java: `class Solution {\n    public int[] productExceptSelf(int[] nums) {\n        int n = nums.length;\n        int[] res = new int[n];\n        res[0] = 1;\n        for (int i = 1; i < n; i++) res[i] = res[i - 1] * nums[i - 1];\n        int r = 1;\n        for (int i = n - 1; i >= 0; i--) { res[i] *= r; r *= nums[i]; }\n        return res;\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'nums = [1,2,3,4]', expectedOutput: '[24,12,8,6]', isHidden: false },
-      { id: '2', input: 'nums = [-1,1,0,-3,3]', expectedOutput: '[0,0,9,0,0]', isHidden: false }
+      { id: '2', input: 'nums = [-1,1,0,-3,3]', expectedOutput: '[0,0,9,0,0]', isHidden: false },
+      { id: '3', input: 'nums = [2,3]', expectedOutput: '[3,2]', isHidden: false },
+      { id: '4', input: 'nums = [0,0]', expectedOutput: '[0,0]', isHidden: true },
+      { id: '5', input: 'nums = [-1,-2,-3,-4]', expectedOutput: '[-24,-12,-8,-6]', isHidden: true }
     ]
   },
   {
@@ -904,11 +974,16 @@ public:
     hints: ['DP array of size amount + 1. dp[i] = min(dp[i], dp[i - coin] + 1).'],
     starterCode: {
       python: `def coinChange(coins: list[int], amount: int) -> int:\n    dp = [float('inf')] * (amount + 1)\n    dp[0] = 0\n    for coin in coins:\n        for x in range(coin, amount + 1):\n            dp[x] = min(dp[x], dp[x - coin] + 1)\n    return dp[amount] if dp[amount] != float('inf') else -1\n`,
-      javascript: `function coinChange(coins, amount) {\n  const dp = new Array(amount + 1).fill(Infinity);\n  dp[0] = 0;\n  for (const c of coins) {\n    for (let i = c; i <= amount; i++) dp[i] = Math.min(dp[i], dp[i - c] + 1);\n  }\n  return dp[amount] === Infinity ? -1 : dp[amount];\n}\n`
+      javascript: `function coinChange(coins, amount) {\n  const dp = new Array(amount + 1).fill(Infinity);\n  dp[0] = 0;\n  for (const c of coins) {\n    for (let i = c; i <= amount; i++) dp[i] = Math.min(dp[i], dp[i - c] + 1);\n  }\n  return dp[amount] === Infinity ? -1 : dp[amount];\n}\n`,
+      cpp: `#include <vector>\n#include <algorithm>\nusing namespace std;\n\nclass Solution {\npublic:\n    int coinChange(vector<int>& coins, int amount) {\n        vector<int> dp(amount + 1, amount + 1);\n        dp[0] = 0;\n        for (int c : coins) {\n            for (int x = c; x <= amount; x++) {\n                dp[x] = min(dp[x], dp[x - c] + 1);\n            }\n        }\n        return dp[amount] > amount ? -1 : dp[amount];\n    }\n};\n`,
+      java: `import java.util.Arrays;\n\nclass Solution {\n    public int coinChange(int[] coins, int amount) {\n        int[] dp = new int[amount + 1];\n        Arrays.fill(dp, amount + 1);\n        dp[0] = 0;\n        for (int c : coins) {\n            for (int x = c; x <= amount; x++) {\n                dp[x] = Math.min(dp[x], dp[x - c] + 1);\n            }\n        }\n        return dp[amount] > amount ? -1 : dp[amount];\n    }\n}\n`
     },
     testCases: [
       { id: '1', input: 'coins = [1,2,5], amount = 11', expectedOutput: '3', isHidden: false },
-      { id: '2', input: 'coins = [2], amount = 3', expectedOutput: '-1', isHidden: false }
+      { id: '2', input: 'coins = [2], amount = 3', expectedOutput: '-1', isHidden: false },
+      { id: '3', input: 'coins = [1], amount = 0', expectedOutput: '0', isHidden: false },
+      { id: '4', input: 'coins = [1,2,5], amount = 100', expectedOutput: '20', isHidden: true },
+      { id: '5', input: 'coins = [186,419,83,408], amount = 6249', expectedOutput: '20', isHidden: true }
     ]
   },
   {
@@ -930,10 +1005,16 @@ public:
     hints: ['Sort each string alphabetically to use as the hash map dictionary key.'],
     starterCode: {
       python: `from collections import defaultdict\n\ndef groupAnagrams(strs: list[str]) -> list[list[str]]:\n    ans = defaultdict(list)\n    for s in strs:\n        ans[tuple(sorted(s))].append(s)\n    return list(ans.values())\n`,
-      javascript: `function groupAnagrams(strs) {\n  const map = {};\n  for (const s of strs) {\n    const k = s.split('').sort().join('');\n    if (!map[k]) map[k] = [];\n    map[k].push(s);\n  }\n  return Object.values(map);\n}\n`
+      javascript: `function groupAnagrams(strs) {\n  const map = {};\n  for (const s of strs) {\n    const k = s.split('').sort().join('');\n    if (!map[k]) map[k] = [];\n    map[k].push(s);\n  }\n  return Object.values(map);\n}\n`,
+      cpp: `#include <vector>\n#include <string>\n#include <unordered_map>\n#include <algorithm>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<vector<string>> groupAnagrams(vector<string>& strs) {\n        unordered_map<string, vector<string>> mp;\n        for (const string& s : strs) {\n            string k = s;\n            sort(k.begin(), k.end());\n            mp[k].push_back(s);\n        }\n        vector<vector<string>> res;\n        for (auto& kv : mp) res.push_back(move(kv.second));\n        return res;\n    }\n};\n`,
+      java: `import java.util.*;\n\nclass Solution {\n    public List<List<String>> groupAnagrams(String[] strs) {\n        Map<String, List<String>> mp = new HashMap<>();\n        for (String s : strs) {\n            char[] arr = s.toCharArray();\n            Arrays.sort(arr);\n            String k = new String(arr);\n            mp.computeIfAbsent(k, x -> new ArrayList<>()).add(s);\n        }\n        return new ArrayList<>(mp.values());\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'strs = ["eat","tea","tan","ate","nat","bat"]', expectedOutput: '[["bat"],["nat","tan"],["ate","eat","tea"]]', isHidden: false }
+      { id: '1', input: 'strs = ["eat","tea","tan","ate","nat","bat"]', expectedOutput: '[["bat"],["nat","tan"],["ate","eat","tea"]]', isHidden: false },
+      { id: '2', input: 'strs = [""]', expectedOutput: '[[""]]', isHidden: false },
+      { id: '3', input: 'strs = ["a"]', expectedOutput: '[["a"]]', isHidden: false },
+      { id: '4', input: 'strs = ["ab","ba","cd"]', expectedOutput: '[["ab","ba"],["cd"]]', isHidden: true },
+      { id: '5', input: 'strs = ["abc","bca","cab"]', expectedOutput: '[["abc","bca","cab"]]', isHidden: true }
     ]
   },
   {
@@ -955,10 +1036,16 @@ public:
     hints: ['Use a queue to process level by level. In each iteration, pop queue length nodes.'],
     starterCode: {
       python: `from collections import deque\n\ndef levelOrder(root):\n    if not root: return []\n    res, q = [], deque([root])\n    while q:\n        level = []\n        for _ in range(len(q)):\n            node = q.popleft()\n            level.append(node.val)\n            if node.left: q.append(node.left)\n            if node.right: q.append(node.right)\n        res.append(level)\n    return res\n`,
-      javascript: `function levelOrder(root) {\n  if(!root) return [];\n  const res = [], q = [root];\n  while(q.length) {\n    const len = q.length, level = [];\n    for(let i=0; i<len; i++) {\n      const n = q.shift();\n      level.push(n.val);\n      if(n.left) q.push(n.left);\n      if(n.right) q.push(n.right);\n    }\n    res.push(level);\n  }\n  return res;\n}\n`
+      javascript: `function levelOrder(root) {\n  if(!root) return [];\n  const res = [], q = [root];\n  while(q.length) {\n    const len = q.length, level = [];\n    for(let i=0; i<len; i++) {\n      const n = q.shift();\n      level.push(n.val);\n      if(n.left) q.push(n.left);\n      if(n.right) q.push(n.right);\n    }\n    res.push(level);\n  }\n  return res;\n}\n`,
+      cpp: `#include <vector>\n#include <queue>\nusing namespace std;\n\nclass Solution {\npublic:\n    vector<vector<int>> levelOrder(TreeNode* root) {\n        vector<vector<int>> res;\n        if (!root) return res;\n        queue<TreeNode*> q;\n        q.push(root);\n        while (!q.empty()) {\n            int sz = q.size();\n            vector<int> lvl;\n            while (sz--) {\n                TreeNode* n = q.front(); q.pop();\n                lvl.push_back(n->val);\n                if (n->left) q.push(n->left);\n                if (n->right) q.push(n->right);\n            }\n            res.push_back(lvl);\n        }\n        return res;\n    }\n};\n`,
+      java: `import java.util.*;\n\nclass Solution {\n    public List<List<Integer>> levelOrder(TreeNode root) {\n        List<List<Integer>> res = new ArrayList<>();\n        if (root == null) return res;\n        Queue<TreeNode> q = new LinkedList<>();\n        q.offer(root);\n        while (!q.isEmpty()) {\n            int sz = q.size();\n            List<Integer> lvl = new ArrayList<>();\n            for (int i = 0; i < sz; i++) {\n                TreeNode n = q.poll();\n                lvl.add(n.val);\n                if (n.left != null) q.offer(n.left);\n                if (n.right != null) q.offer(n.right);\n            }\n            res.add(lvl);\n        }\n        return res;\n    }\n}\n`
     },
     testCases: [
-      { id: '1', input: 'root = [3,9,20,null,null,15,7]', expectedOutput: '[[3],[9,20],[15,7]]', isHidden: false }
+      { id: '1', input: 'root = [3,9,20,null,null,15,7]', expectedOutput: '[[3],[9,20],[15,7]]', isHidden: false },
+      { id: '2', input: 'root = [1]', expectedOutput: '[[1]]', isHidden: false },
+      { id: '3', input: 'root = []', expectedOutput: '[]', isHidden: false },
+      { id: '4', input: 'root = [1,2,null,3,null,4]', expectedOutput: '[[1],[2],[3],[4]]', isHidden: true },
+      { id: '5', input: 'root = [1,2,3,4,null,null,5]', expectedOutput: '[[1],[2,3],[4,5]]', isHidden: true }
     ]
   }
 ];

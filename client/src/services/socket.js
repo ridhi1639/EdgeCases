@@ -63,14 +63,42 @@ class BattleSocketService {
     }
   }
 
-  subscribeToMatch(matchId, onOpponentEvent) {
+  subscribeToMatch(matchId, onOpponentEvent, metadata = {}) {
     const socket = this.connect();
-    socket.emit('battle:join', { matchId });
+    socket.emit('battle:join', {
+      matchId,
+      user: metadata.user || null,
+      problemId: metadata.problemId || null,
+    });
     socket.off('opponent:event');
     socket.on('opponent:event', onOpponentEvent);
 
     return () => {
       socket.off('opponent:event', onOpponentEvent);
+    };
+  }
+
+  emitBattleEvent(matchId, event) {
+    if (!matchId || !event) return;
+    const socket = this.connect();
+    socket.emit('battle:update', { matchId, event });
+  }
+
+  subscribeToMatchCompletion(matchId, onMatchCompleted) {
+    const socket = this.connect();
+    const handler = (payload) => {
+      if (!payload?.matchId || payload.matchId === matchId) {
+        onMatchCompleted(payload);
+      }
+    };
+    socket.off('match:completed');
+    socket.off('battle:over');
+    socket.on('match:completed', handler);
+    socket.on('battle:over', handler);
+
+    return () => {
+      socket.off('match:completed', handler);
+      socket.off('battle:over', handler);
     };
   }
 }

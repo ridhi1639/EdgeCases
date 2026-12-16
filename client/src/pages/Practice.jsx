@@ -31,7 +31,7 @@ import '../styles/practice.css';
 import '../styles/premium-questions.css';
 
 export default function Practice() {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, refreshUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -55,6 +55,10 @@ export default function Practice() {
   );
 
   useEffect(() => {
+    refreshUser?.();
+  }, []);
+
+  useEffect(() => {
     async function fetchProblems() {
       try {
         setLoading(true);
@@ -73,7 +77,7 @@ export default function Practice() {
     fetchProblems();
   }, [difficultyFilter, topicFilter, search]);
 
-  const solvedSet = new Set(user?.solvedProblemIds || ['longest-unique-substring']);
+  const solvedSet = new Set(user?.solvedProblemIds || []);
 
   // Filter free problems
   const filteredFreeProblems = problems.filter((p) => {

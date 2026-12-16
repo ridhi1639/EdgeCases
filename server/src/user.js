@@ -12,7 +12,8 @@ export function tierForRating(rating) {
 export async function loadUserProfile(userId) {
   const { rows } = await query(
     `SELECT u.id, u.username, u.email, u.full_name, u.preferred_language, u.editor_preferences,
-            s.rating, s.wins, s.losses, s.draws, s.current_streak, s.virtual_coins,
+            s.rating, s.wins, s.losses, s.draws, s.current_streak, s.best_streak, s.virtual_coins,
+            (SELECT COUNT(*)::int + 1 FROM user_stats s2 WHERE s2.rating > s.rating) AS global_rank,
             (SELECT delta FROM rating_history r WHERE r.user_id = u.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_delta,
             (SELECT plan FROM memberships m
                WHERE m.user_id = u.id AND m.status = 'active' AND m.expires_at > now()
@@ -35,13 +36,16 @@ export async function loadUserProfile(userId) {
     rating: r.rating,
     ratingChange: `${delta >= 0 ? '+' : ''}${delta}`,
     tier: tierForRating(r.rating),
+    rank: r.global_rank,
     battlesCount: battles,
     wins: r.wins,
     losses: r.losses,
     draws: r.draws,
     winRate: battles ? `${((r.wins / battles) * 100).toFixed(1)}%` : '0%',
     streak: r.current_streak,
+    bestStreak: r.best_streak,
     virtualCoins: r.virtual_coins,
+    solvedCount: r.solved.length,
     preferredLanguage: r.preferred_language,
     editorPreferences: r.editor_preferences,
     solvedProblemIds: r.solved,

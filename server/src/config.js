@@ -1,8 +1,23 @@
-const required = (name) => {
-  const v = process.env[name];
-  if (!v) throw new Error(`Missing required environment variable: ${name}`);
-  return v;
-};
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const envPath = path.resolve(__dirname, '../.env');
+if (!process.env.DATABASE_URL && fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
+  try {
+    process.loadEnvFile(envPath);
+  } catch {
+    // Ignore if already loaded or unreadable
+  }
+}
+
+const rawDbUrl = process.env.DATABASE_URL || '';
+export const isDatabaseConfigured =
+  Boolean(rawDbUrl) &&
+  !rawDbUrl.includes('<project-ref>') &&
+  !rawDbUrl.includes('<password>') &&
+  !rawDbUrl.includes('<region>');
 
 export const config = {
   port: Number(process.env.PORT || 8000),
@@ -11,10 +26,15 @@ export const config = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
-  databaseUrl: required('DATABASE_URL'),
+  databaseUrl: rawDbUrl,
   databaseSsl: process.env.DATABASE_SSL !== 'false',
-  jwtSecret: required('JWT_SECRET'),
+  jwtSecret: process.env.JWT_SECRET || 'dev-edgecases-jwt-secret-change-in-production',
   jwtExpiresDays: Number(process.env.JWT_EXPIRES_DAYS || 7),
+  compilerProvider: (process.env.COMPILER_PROVIDER || 'judge0').toLowerCase(),
+  compilerApiUrl: (process.env.COMPILER_API_URL || 'https://ce.judge0.com').replace(/\/+$/, ''),
+  compilerApiKey: process.env.COMPILER_API_KEY || '',
+  compilerApiHost: process.env.COMPILER_API_HOST || '',
+  compilerTimeoutMs: Number(process.env.COMPILER_TIMEOUT_MS || 15000),
 };
 
 if (config.isProd && config.jwtSecret.length < 32) {

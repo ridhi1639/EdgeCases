@@ -60,10 +60,26 @@ export function AuthProvider({ children }) {
   // Update user profile or preferences
   const updateUser = (updates) => {
     setUser((prev) => {
+      if (!prev) return prev;
       const next = { ...prev, ...updates };
       localStorage.setItem('edgecases_auth_user_v1', JSON.stringify(next));
       return next;
     });
+  };
+
+  // Re-fetch authenticated user stats from backend (falls back to current state if in demo mode)
+  const refreshUser = async () => {
+    try {
+      const fresh = await authApi.getCurrentUser();
+      if (fresh && fresh.id) {
+        setUser(fresh);
+        localStorage.setItem('edgecases_auth_user_v1', JSON.stringify(fresh));
+        return fresh;
+      }
+    } catch {
+      // Keep current local user state in demo/offline mode
+    }
+    return user;
   };
 
   const value = {
@@ -75,6 +91,7 @@ export function AuthProvider({ children }) {
     signup,
     logout,
     updateUser,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
