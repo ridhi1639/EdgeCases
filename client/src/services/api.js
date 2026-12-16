@@ -4,7 +4,8 @@ import {
   INITIAL_USER,
   MOCK_PROBLEMS,
   MOCK_LEADERBOARD,
-  MOCK_BATTLES_HISTORY
+  MOCK_BATTLES_HISTORY,
+  MOCK_RATING_TIMELINE,
 } from './mockData';
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
@@ -16,14 +17,13 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  timeout: 10000,
+  timeout: 30000,
 });
 
 // Response interceptor for centralized error logging
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // In production with real backend, handle 401 unauth session expiry
     if (error.response && error.response.status === 401) {
       console.warn('API Unauthorized response (session expired or unauthenticated)');
     }
@@ -31,10 +31,7 @@ apiClient.interceptors.response.use(
   }
 );
 
-// Session storage key for development mock persistence
 const MOCK_AUTH_STORAGE_KEY = 'edgecases_auth_user_v1';
-
-// Helper to check if mock fallback should be used
 const USE_MOCK = import.meta.env.VITE_USE_MOCK !== 'false';
 const USE_MOCK_PROBLEMS = import.meta.env.VITE_USE_MOCK_PROBLEMS !== 'false';
 
@@ -45,7 +42,6 @@ export const authApi = {
       const res = await apiClient.get('/auth/me');
       return res.data;
     }
-    // Mock simulation
     const saved = localStorage.getItem(MOCK_AUTH_STORAGE_KEY);
     if (saved) {
       try {
@@ -62,8 +58,7 @@ export const authApi = {
       const res = await apiClient.post('/auth/login', { email, password, rememberMe });
       return res.data;
     }
-    // Believable mock validation
-    await new Promise((r) => setTimeout(r, 600)); // Network delay simulation
+    await new Promise((r) => setTimeout(r, 600));
     if (password.length < 6) {
       throw new Error('Invalid credentials. Password must be at least 6 characters.');
     }
@@ -95,6 +90,7 @@ export const authApi = {
       losses: 0,
       winRate: '0%',
       streak: 0,
+      solvedProblemIds: [],
     };
     localStorage.setItem(MOCK_AUTH_STORAGE_KEY, JSON.stringify(user));
     return user;
@@ -131,69 +127,112 @@ export const problemsApi = {
   },
 
   async getProblemById(idOrSlug) {
-    if (!USE_MOCK_PROBLEMS)  {
+    if (!USE_MOCK_PROBLEMS) {
       const res = await apiClient.get(`/problems/${idOrSlug}`);
       return res.data;
     }
-    const problem = MOCK_PROBLEMS.find((p) => p.id === idOrSlug || p.slug === idOrSlug) || MOCK_PROBLEMS[0];
-    return problem;
+    try {
+      const res = await apiClient.get(`/problems/${idOrSlug}`);
+      return res.data;
+    } catch {
+      return MOCK_PROBLEMS.find((p) => p.id === idOrSlug || p.slug === idOrSlug) || MOCK_PROBLEMS[0];
+    }
   },
 };
 
 /* --- Leaderboard Service --- */
 export const leaderboardApi = {
   async getLeaderboard(timeframe = 'all-time') {
-    if (!USE_MOCK) {
+    try {
       const res = await apiClient.get('/leaderboard', { params: { timeframe } });
-      return res.data;
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        return res.data;
+      }
+    } catch (err) {
+      if (!USE_MOCK) throw err;
+      console.warn('Leaderboard backend unavailable, using fallback:', err.message);
     }
     return MOCK_LEADERBOARD;
   },
 };
 
+/* --- Compiler & Judge Helpers --- */
+export async function executeCode(language, code, stdin = '') {
+  const res = await apiClient.post('/execute', { language, code, stdin });
+  return res.data;
+}
+
+export async function runSampleTests(problemId, language, code) {
+  try {
+    const res = await apiClient.post('/run', { problemId, language, code });
+    return res.data;
+  } catch (err) {
+    if (err.response?.data?.error) {
+      throw new Error(err.response.data.error);
+    }
+    throw err;
+  }
+}
+
+export async function submitSolution(payloadOrProblemId, maybeLanguage, maybeCode) {
+  const payload =
+    typeof payloadOrProblemId === 'object' && payloadOrProblemId !== null
+      ? payloadOrProblemId
+      : { problemId: payloadOrProblemId, language: maybeLanguage, code: maybeCode };
+
+  try {
+    const res = await apiClient.post('/submit', payload);
+    return res.data;
+  } catch (err) {
+    if (err.response?.data?.error) {
+      throw new Error(err.response.data.error);
+    }
+    throw err;
+  }
+}
+
 /* --- Matches & Battle Service --- */
 export const matchApi = {
-  async getRecentMatches() {
-    if (!USE_MOCK) {
-      const res = await apiClient.get('/matches/recent');
-      return res.data;
+  async getRecentMatches(userId) {
+    try {
+      const res = await apiClient.get('/matches/recent', { params: userId ? { userId } : undefined });
+      if (Array.isArray(res.data)) {
+        return res.data;
+      }
+    } catch (err) {
+      if (!USE_MOCK) throw err;
+      console.warn('Recent matches backend unavailable, using fallback:', err.message);
     }
     return MOCK_BATTLES_HISTORY;
   },
 
-  async runTests(problemId, language, code, testCaseInput) {
-    if (!USE_MOCK) {
-      const res = await apiClient.post('/judge/run', { problemId, language, code, testCaseInput });
-      return res.data;
+  async getRatingProgression(userId) {
+    try {
+      const res = await apiClient.get('/matches/rating-history', { params: userId ? { userId } : undefined });
+      if (Array.isArray(res.data) && res.data.length >= 2) {
+        return res.data;
+      }
+    } catch (err) {
+      if (!USE_MOCK) throw err;
+      console.warn('Rating history backend unavailable, using fallback:', err.message);
     }
-    // Realistic judge mock simulation
-    await new Promise((r) => setTimeout(r, 650));
-    return {
-      status: 'Accepted',
-      runtime: '38 ms',
-      memory: '14.2 MB',
-      stdout: '[debug] execution completed without errors\n',
-      passedCount: 3,
-      totalCount: 3,
-      details: 'All public test cases passed successfully.'
-    };
+    return MOCK_RATING_TIMELINE;
   },
 
-  async submitSolution(problemId, language, code) {
-    if (!USE_MOCK) {
-      const res = await apiClient.post('/judge/submit', { problemId, language, code });
+  async forfeitMatch(matchId, userId) {
+    try {
+      const res = await apiClient.post(`/matches/${matchId}/forfeit`, { userId });
       return res.data;
+    } catch {
+      return { ok: true, matchId, eloDelta: -18 };
     }
-    await new Promise((r) => setTimeout(r, 1100));
-    return {
-      status: 'Accepted',
-      runtime: '42 ms',
-      memory: '15.1 MB',
-      passedTests: 6,
-      totalTests: 6,
-      ratingDelta: +24,
-      coinsEarned: 25,
-      summary: 'Passed 6/6 test cases including all hidden boundary conditions.'
-    };
-  }
+  },
+
+  async runTests(problemId, language, code) {
+    return runSampleTests(problemId, language, code);
+  },
+
+  async submitSolution(payloadOrProblemId, language, code) {
+    return submitSolution(payloadOrProblemId, language, code);
+  },
 };

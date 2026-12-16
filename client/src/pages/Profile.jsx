@@ -1,5 +1,5 @@
 // Edge Cases — User Profile & Developer Settings Page
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -19,15 +19,31 @@ import Input from '../components/Input';
 import Badge from '../components/Badge';
 import RatingChart from '../components/RatingChart';
 import StreakCalendar from '../components/StreakCalendar';
+import { matchApi } from '../services/api';
 import { MOCK_BATTLES_HISTORY, MOCK_RATING_TIMELINE, MOCK_PROBLEMS } from '../services/mockData';
 import '../styles/profile.css';
 
 export default function Profile() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser, logout, refreshUser } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
   const activeTab = searchParams.get('tab') || 'overview'; // 'overview' | 'streak' | 'history' | 'settings'
+  const [battleHistory, setBattleHistory] = useState(MOCK_BATTLES_HISTORY);
+  const [ratingTimeline, setRatingTimeline] = useState(MOCK_RATING_TIMELINE);
+
+  useEffect(() => {
+    async function loadProfileStats() {
+      await refreshUser?.();
+      const [matches, progression] = await Promise.all([
+        matchApi.getRecentMatches(user?.id),
+        matchApi.getRatingProgression(user?.id),
+      ]);
+      if (Array.isArray(matches)) setBattleHistory(matches);
+      if (Array.isArray(progression) && progression.length >= 2) setRatingTimeline(progression);
+    }
+    loadProfileStats();
+  }, [user?.id]);
 
   // Settings form states
   const [fullName, setFullName] = useState(user?.fullName || 'Kiran Patel');
@@ -162,19 +178,19 @@ export default function Profile() {
                 Peak Rating: {user.rating ? Math.max(user.rating, 1840) : 1840} Elo
               </span>
             </div>
-            <RatingChart data={MOCK_RATING_TIMELINE} />
+            <RatingChart data={ratingTimeline} />
           </div>
 
           {/* Solved Problems List */}
           <div className="profile-card">
             <div className="dash-panel-header">
               <h3 style={{ fontSize: '15px', fontWeight: 600, color: '#ECEEEF' }}>
-                Solved Edge Case Problems ({user.solvedProblemIds?.length || 3})
+                Solved Edge Case Problems ({user.solvedProblemIds?.length || 0})
               </h3>
             </div>
             <div className="recommended-list">
               {MOCK_PROBLEMS.filter((p) =>
-                (user.solvedProblemIds || ['longest-unique-substring', 'two-sum-sorted', 'valid-parentheses']).includes(p.id)
+                (user.solvedProblemIds || []).includes(p.id)
               ).map((prob) => (
                 <div key={prob.id} className="problem-row-item">
                   <div className="problem-item-info">
@@ -216,33 +232,41 @@ export default function Profile() {
               </tr>
             </thead>
             <tbody>
-              {MOCK_BATTLES_HISTORY.map((match) => (
-                <tr key={match.id}>
-                  <td>
-                    <span className={`result-badge ${match.result}`}>
-                      {match.result.toUpperCase()}
-                    </span>
+              {battleHistory.length === 0 ? (
+                <tr>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '24px', color: '#68707B' }}>
+                    No battles recorded yet.
                   </td>
-                  <td style={{ fontWeight: 600, color: '#ECEEEF' }}>
-                    @{match.opponent}
-                    <span className="tabular-nums" style={{ fontSize: '11px', color: '#68707B', marginLeft: '6px' }}>
-                      ({match.opponentRating})
-                    </span>
-                  </td>
-                  <td>{match.problemTitle}</td>
-                  <td className="tabular-nums" style={{ color: '#68707B' }}>
-                    {match.duration}
-                  </td>
-                  <td
-                    className={`tabular-nums ${
-                      match.ratingDelta.startsWith('+') ? 'metric-delta positive' : 'metric-delta negative'
-                    }`}
-                  >
-                    {match.ratingDelta}
-                  </td>
-                  <td style={{ color: '#68707B', fontSize: '12px' }}>{match.date}</td>
                 </tr>
-              ))}
+              ) : (
+                battleHistory.map((match) => (
+                  <tr key={match.id}>
+                    <td>
+                      <span className={`result-badge ${match.result}`}>
+                        {match.result.toUpperCase()}
+                      </span>
+                    </td>
+                    <td style={{ fontWeight: 600, color: '#ECEEEF' }}>
+                      @{match.opponent}
+                      <span className="tabular-nums" style={{ fontSize: '11px', color: '#68707B', marginLeft: '6px' }}>
+                        ({match.opponentRating})
+                      </span>
+                    </td>
+                    <td>{match.problemTitle}</td>
+                    <td className="tabular-nums" style={{ color: '#68707B' }}>
+                      {match.duration}
+                    </td>
+                    <td
+                      className={`tabular-nums ${
+                        match.ratingDelta.startsWith('+') ? 'metric-delta positive' : 'metric-delta negative'
+                      }`}
+                    >
+                      {match.ratingDelta}
+                    </td>
+                    <td style={{ color: '#68707B', fontSize: '12px' }}>{match.date}</td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>

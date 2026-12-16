@@ -161,11 +161,12 @@ function StreakRewardModal({ streak, onClose }) {
 const STREAK_THRESHOLD = 20;
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
 
   const [recentMatches, setRecentMatches] = useState([]);
   const [recommendedProblems, setRecommendedProblems] = useState([]);
+  const [ratingTimeline, setRatingTimeline] = useState(MOCK_RATING_TIMELINE);
   const [loading, setLoading] = useState(true);
   const [showRewardModal, setShowRewardModal] = useState(false);
   const [rewardsClaimed, setRewardsClaimed] = useState(false);
@@ -178,12 +179,17 @@ export default function Dashboard() {
   useEffect(() => {
     async function loadDashboardData() {
       try {
-        const [matches, problems] = await Promise.all([
-          matchApi.getRecentMatches(),
+        const [, matches, problems, progression] = await Promise.all([
+          refreshUser?.(),
+          matchApi.getRecentMatches(user?.id),
           problemsApi.getProblems(),
+          matchApi.getRatingProgression(user?.id),
         ]);
-        setRecentMatches(matches);
-        setRecommendedProblems(problems.slice(0, 3));
+        setRecentMatches(matches || []);
+        setRecommendedProblems((problems || []).slice(0, 3));
+        if (Array.isArray(progression) && progression.length >= 2) {
+          setRatingTimeline(progression);
+        }
       } catch (err) {
         console.error('Failed to load dashboard data:', err);
       } finally {
@@ -191,7 +197,7 @@ export default function Dashboard() {
       }
     }
     loadDashboardData();
-  }, []);
+  }, [user?.id]);
 
   const handleClaimRewards = () => {
     setShowRewardModal(false);
@@ -217,7 +223,7 @@ export default function Dashboard() {
             <span className="dash-tier-badge">{user.tier || 'Specialist'}</span>
           </h1>
           <p className="dash-subtext">
-            Your rating is active. 38 wins in 50 matches (76% win rate).
+            Your rating is active. {user.wins ?? 0} wins in {user.battlesCount ?? 0} matches ({user.winRate || '0%'} win rate).
           </p>
         </div>
         <div className="dash-actions">
@@ -238,9 +244,13 @@ export default function Dashboard() {
           </div>
           <div className="metric-value-row">
             <span className="metric-value tabular-nums">{user.rating}</span>
-            <span className="metric-delta positive tabular-nums">{user.ratingChange || '+24'}</span>
+            <span className={`metric-delta tabular-nums ${String(user.ratingChange || '+0').startsWith('-') ? 'negative' : 'positive'}`}>
+              {user.ratingChange || '+0'}
+            </span>
           </div>
-          <div className="metric-sub">Ranked #4 on global ladder</div>
+          <div className="metric-sub">
+            {user.rank ? `Ranked #${user.rank} on global ladder` : `${user.tier || 'Specialist'} tier`}
+          </div>
         </div>
         <div className="metric-cell">
           <div className="metric-label">
@@ -268,7 +278,7 @@ export default function Dashboard() {
           <div className="metric-value-row">
             <span className="metric-value tabular-nums">{streak} days</span>
           </div>
-          <div className="metric-sub">Personal record: 8 consecutive</div>
+          <div className="metric-sub">Personal record: {Math.max(user.bestStreak || 0, streak)} consecutive</div>
         </div>
       </div>
 
@@ -292,18 +302,26 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {recentMatches.map((m) => (
-                  <tr key={m.id}>
-                    <td><span className={`result-badge ${m.result}`}>{m.result.toUpperCase()}</span></td>
-                    <td style={{ fontWeight: 500, color: '#ECEEEF' }}>
-                      @{m.opponent}
-                      <span style={{ fontSize: '11px', color: '#666E77', marginLeft: '6px' }} className="tabular-nums">{m.opponentRating}</span>
+                {recentMatches.length === 0 ? (
+                  <tr>
+                    <td colSpan="5" style={{ textAlign: 'center', padding: '24px', color: '#68707B' }}>
+                      No battles played yet. Enter the Arena to start climbing!
                     </td>
-                    <td style={{ color: '#969DA5', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.problemTitle}</td>
-                    <td className="tabular-nums" style={{ color: '#666E77' }}>{m.duration}</td>
-                    <td className={`tabular-nums ${m.ratingDelta.startsWith('+') ? 'metric-delta positive' : 'metric-delta negative'}`}>{m.ratingDelta}</td>
                   </tr>
-                ))}
+                ) : (
+                  recentMatches.map((m) => (
+                    <tr key={m.id}>
+                      <td><span className={`result-badge ${m.result}`}>{m.result.toUpperCase()}</span></td>
+                      <td style={{ fontWeight: 500, color: '#ECEEEF' }}>
+                        @{m.opponent}
+                        <span style={{ fontSize: '11px', color: '#666E77', marginLeft: '6px' }} className="tabular-nums">{m.opponentRating}</span>
+                      </td>
+                      <td style={{ color: '#969DA5', maxWidth: '200px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.problemTitle}</td>
+                      <td className="tabular-nums" style={{ color: '#666E77' }}>{m.duration}</td>
+                      <td className={`tabular-nums ${m.ratingDelta.startsWith('+') ? 'metric-delta positive' : 'metric-delta negative'}`}>{m.ratingDelta}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -321,7 +339,7 @@ export default function Dashboard() {
             <p style={{ fontSize: '12px', color: '#969DA5', marginBottom: '8px' }}>
               Performance rating over the last 10 competitive 1v1 encounters.
             </p>
-            <RatingChart data={MOCK_RATING_TIMELINE} />
+            <RatingChart data={ratingTimeline} />
           </div>
 
           <div className="dash-panel">
